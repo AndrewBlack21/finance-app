@@ -19,7 +19,7 @@ async function getEncryptionKey(): Promise<CryptoKey> {
   if (raw.length !== 32) {
     throw new Error("SURE_CREDENTIAL_ENCRYPTION_KEY must be a base64-encoded 32-byte key");
   }
-  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+  return crypto.subtle.importKey("raw", raw.buffer as ArrayBuffer, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
 export async function encryptSecret(secret: string): Promise<{
@@ -41,8 +41,9 @@ export async function encryptSecret(secret: string): Promise<{
 
 export async function decryptSecret(ciphertext: string, iv: string): Promise<string> {
   const key = await getEncryptionKey();
+  const ivBytes = new Uint8Array(decodeBase64(iv));
   const decrypted = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: decodeBase64(iv) },
+    { name: "AES-GCM", iv: ivBytes.buffer as ArrayBuffer },
     key,
     decodeBase64(ciphertext),
   );
