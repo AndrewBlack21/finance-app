@@ -29,7 +29,10 @@ jobs:
           deno-version: v2.x
       - name: Check Sure Edge Functions
         run: |
-          deno check --no-config supabase/functions/sure-connect/index.ts
-          deno check --no-config supabase/functions/sure-status/index.ts
-          deno check --no-config supabase/functions/sure-disconnect/index.ts
-          deno check --no-config supabase/functions/sure-api/index.ts
+          mkdir -p "$RUNNER_TEMP/sure-functions"
+          cp -R supabase/functions/. "$RUNNER_TEMP/sure-functions/"
+          cd "$RUNNER_TEMP/sure-functions"
+          deno check sure-connect/index.ts
+          deno check sure-status/index.ts
+          deno check sure-disconnect/index.ts
+          deno check sure-api/index.ts
