@@ -1,0 +1,11 @@
+[functions.sure-connect]
+verify_jwt = true
+
+[functions.sure-disconnect]
+verify_jwt = true
+
+[functions.sure-status]
+verify_jwt = true
+
+[functions.sure-api]
+verify_jwt = true
