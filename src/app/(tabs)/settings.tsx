@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/hooks/useAuth";
+import { useSureConnection } from "@/hooks/useSureConnection";
 import { useAppTheme } from "@/hooks/useTheme"; // 👈 Importação correta do cofre global de temas
 
 export default function SettingsScreen() {
@@ -26,6 +27,52 @@ export default function SettingsScreen() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [isSavingPassword, setIsSavingPassword] = useState(false);
+  const [sureApiKey, setSureApiKey] = useState("");
+  const [isSavingSure, setIsSavingSure] = useState(false);
+  const {
+    connected: sureConnected,
+    isLoading: isSureLoading,
+    connect: connectSure,
+    disconnect: disconnectSure,
+  } = useSureConnection();
+
+  const handleSureConnect = async () => {
+    if (!sureApiKey.trim()) {
+      return Alert.alert("Atenção", "Informe sua API Key do Sure.");
+    }
+    setIsSavingSure(true);
+    try {
+      const { error } = await connectSure(sureApiKey.trim());
+      if (error) throw new Error(error);
+      setSureApiKey("");
+      Alert.alert("Conectado", "Sua conta Sure foi conectada com sucesso.");
+    } catch (error) {
+      Alert.alert("Não foi possível conectar", error instanceof Error ? error.message : "Verifique a API Key e tente novamente.");
+    } finally {
+      setIsSavingSure(false);
+    }
+  };
+
+  const handleSureDisconnect = () => {
+    Alert.alert(
+      "Desconectar Sure",
+      "O Finance App deixará de consultar sua conta Sure. Seus dados no Sure não serão apagados.",
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Desconectar",
+          style: "destructive",
+          onPress: async () => {
+            setIsSavingSure(true);
+            const { error } = await disconnectSure();
+            setIsSavingSure(false);
+            if (error) Alert.alert("Erro", error);
+            else Alert.alert("Desconectado", "A conexão com o Sure foi removida.");
+          },
+        },
+      ],
+    );
+  };
 
   // 👇 Usamos o hook global de temas em vez do estado local isolado
   const { theme, setTheme, colors } = useAppTheme();
@@ -209,6 +256,59 @@ export default function SettingsScreen() {
                 {isSavingPassword ? "A alterar..." : "Alterar Senha"}
               </Text>
             </TouchableOpacity>
+          </View>
+
+          <Text style={[s.sectionTitle, { color: colors.text }]}>
+            Integração financeira
+          </Text>
+          <View
+            style={[
+              s.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Ionicons name="server-outline" size={20} color={sureConnected ? "#16a34a" : colors.subText} />
+              <Text style={[s.label, { color: colors.text, marginBottom: 0 }]}>
+                {isSureLoading ? "Verificando conexão..." : sureConnected ? "Sure conectado" : "Sure não conectado"}
+              </Text>
+            </View>
+            <Text style={[s.helpText, { color: colors.subText, marginTop: 10 }]}>
+              Conecte sua conta Sure para usar o motor financeiro. A API Key é enviada ao backend e armazenada criptografada, sem ficar salva no dispositivo.
+            </Text>
+            {sureConnected ? (
+              <TouchableOpacity
+                style={[s.saveBtn, { backgroundColor: "#dc2626" }, isSavingSure && { opacity: 0.6 }]}
+                onPress={handleSureDisconnect}
+                disabled={isSavingSure || isSureLoading}
+              >
+                <Text style={s.saveBtnText}>{isSavingSure ? "Aguarde..." : "Desconectar Sure"}</Text>
+              </TouchableOpacity>
+            ) : (
+              <>
+                <Text style={[s.label, { color: colors.subText }]}>API Key do Sure</Text>
+                <View style={[s.inputWrapper, { backgroundColor: colors.inputBg, borderColor: colors.border }]}>
+                  <Ionicons name="key-outline" size={20} color="#9ca3af" style={s.inputIcon} />
+                  <TextInput
+                    style={[s.input, { color: colors.text }]}
+                    value={sureApiKey}
+                    onChangeText={setSureApiKey}
+                    placeholder="Cole sua API Key"
+                    placeholderTextColor="#9ca3af"
+                    secureTextEntry
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                  />
+                </View>
+                <TouchableOpacity
+                  style={[s.saveBtn, (isSavingSure || isSureLoading) && { opacity: 0.6 }]}
+                  onPress={handleSureConnect}
+                  disabled={isSavingSure || isSureLoading}
+                >
+                  <Text style={s.saveBtnText}>{isSavingSure ? "Conectando..." : "Conectar ao Sure"}</Text>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
 
           <Text style={[s.sectionTitle, { color: colors.text }]}>
