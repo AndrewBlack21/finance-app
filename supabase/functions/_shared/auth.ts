@@ -2,7 +2,7 @@ import { createClient, type User } from "https://esm.sh/@supabase/supabase-js@2"
 
 export async function requireUser(request: Request): Promise<{
   user: User;
-  admin: ReturnType<typeof createClient>;
+  admin: any;
 }> {
   const authorization = request.headers.get("Authorization");
   if (!authorization?.startsWith("Bearer ")) {
