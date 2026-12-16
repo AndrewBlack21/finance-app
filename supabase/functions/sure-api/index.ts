@@ -42,6 +42,12 @@ Deno.serve(async (request) => {
     if (id !== undefined && (resource !== "transactions" || typeof id !== "string" || !UUID.test(id))) {
       return jsonResponse({ error: "Identificador inválido." }, 400);
     }
+    if (resource === "transactions" && method === "POST" && id !== undefined) {
+      return jsonResponse({ error: "POST deve ser enviado para a coleção de transações." }, 400);
+    }
+    if (resource === "transactions" && ["PATCH", "DELETE"].includes(method) && !id) {
+      return jsonResponse({ error: "Informe o ID da transação." }, 400);
+    }
 
     const url = new URL(`${connection.sure_base_url}/api/v1/${resource}${id ? `/${id}` : ""}`);
     if (method === "GET" && resource === "transactions") {
@@ -82,7 +88,7 @@ Deno.serve(async (request) => {
     });
 
     const responseBody = await upstream.text();
-    return new Response(responseBody, {
+    return new Response([204, 205, 304].includes(upstream.status) ? null : responseBody, {
       status: upstream.status,
       headers: {
         "Access-Control-Allow-Origin": "*",
